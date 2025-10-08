@@ -1,58 +1,72 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { StreamableHTTPTransport } from '@hono/mcp'
+import { Hono } from 'hono'
+import { serve } from '@hono/node-server'
+import { resources } from './resources/index.js'
 
 // Create MCP server
-const server = new Server(
+const mcpServer = new McpServer(
   {
     name: 'mcp-openapi-oauth2',
     version: '1.0.0',
   },
   {
     capabilities: {
-      tools: {},
+      resources: {},
     },
   },
 )
 
-// Register tools
-server.setRequestHandler(ListToolsRequestSchema, async () => {
-  return {
-    tools: [
-      {
-        name: 'echo',
-        description: 'Echo back the input message',
-        inputSchema: {
-          type: 'object',
-          properties: {
-            message: {
-              type: 'string',
-              description: 'Message to echo back',
-            },
+// Register resources using McpServer's resource() method
+for (const r of resources) {
+  mcpServer.resource(
+    r.name,
+    r.uri,
+    {
+      description: r.description,
+      mimeType: r.mimeType,
+    },
+    async (uri) => {
+      const content = await r.handler(uri.toString())
+      return {
+        contents: [
+          {
+            uri: uri.toString(),
+            mimeType: r.mimeType,
+            text: content,
           },
-          required: ['message'],
-        },
-      },
-    ],
-  }
+        ],
+      }
+    },
+  )
+}
+
+// Create Hono app
+const app = new Hono()
+
+// Health check endpoint
+app.get('/health', (c) => {
+  return c.json({ status: 'ok', timestamp: new Date().toISOString() })
 })
 
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-  if (request.params.name === 'echo') {
-    const message = String(request.params.arguments?.message ?? '')
-    return {
-      content: [
-        {
-          type: 'text',
-          text: `Echo: ${message}`,
-        },
-      ],
-    }
-  }
-
-  throw new Error(`Unknown tool: ${request.params.name}`)
+// MCP endpoint with StreamableHTTPTransport
+app.all('/mcp', async (c) => {
+  const transport = new StreamableHTTPTransport()
+  await mcpServer.connect(transport)
+  return transport.handleRequest(c)
 })
 
-// Start server with stdio transport
-const transport = new StdioServerTransport()
-await server.connect(transport)
+// Start server
+const PORT = Number(process.env.PORT) || 3030
+
+serve({
+  fetch: app.fetch,
+  port: PORT,
+})
+
+console.error('MCP Server starting...')
+console.error(`Server: mcp-openapi-oauth2 v1.0.0`)
+console.error(`Transport: StreamableHTTP`)
+console.error(`Listening on http://localhost:${PORT}`)
+console.error(`MCP endpoint: http://localhost:${PORT}/mcp`)
+console.error(`Health check: http://localhost:${PORT}/health`)
