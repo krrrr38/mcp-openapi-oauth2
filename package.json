@@ -9,6 +9,7 @@
     "start": "node dist/index.js",
     "generate": "tsx src/generator/generate-resources.ts",
     "debug:list-resources": "tsx tools/list-resources.ts",
+    "debug:mock-api": "tsx tools/mock-api-server.ts",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -20,7 +21,9 @@
   "devDependencies": {
     "@apidevtools/swagger-parser": "12.0.0",
     "@biomejs/biome": "2.2.5",
+    "@faker-js/faker": "10.0.0",
     "@types/node": "24.7.0",
+    "openapi-sampler": "1.6.1",
     "openapi-types": "12.1.3",
     "tsx": "4.20.6",
     "typescript": "5.9.3"
