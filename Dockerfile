@@ -1,5 +1,5 @@
 # シンプルで軽量なNode.js Alpine イメージを使用
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 # pnpmをインストール
 RUN corepack enable && corepack prepare pnpm@latest --activate
@@ -21,7 +21,7 @@ COPY specs ./specs
 RUN pnpm run build
 
 # 本番用の軽量イメージ
-FROM node:20-alpine
+FROM node:24-alpine
 
 # pnpmをインストール
 RUN corepack enable && corepack prepare pnpm@latest --activate
