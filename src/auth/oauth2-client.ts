@@ -1,104 +1,63 @@
-/**
- * OAuth2 Client Credentials Flow implementation
- * Manages token acquisition and caching for API requests
- */
+// OAuth2 Client Credentials Flowでアクセストークンを取得・キャッシュする
 
 import axios from 'axios'
 
-interface TokenCacheEntry {
+interface TokenCache {
   token: string
   expiresAt: number
 }
 
-// Global token cache
-let tokenCache: TokenCacheEntry | null = null
+// メモリ上にトークンをキャッシュ（サーバ起動中は複数リクエストで使い回す）
+let cache: TokenCache | null = null
 
-/**
- * Get OAuth2 configuration from environment variables
- */
-function getOAuth2Config() {
-  const clientId = process.env.OAUTH_CLIENT_ID
-  const clientSecret = process.env.OAUTH_CLIENT_SECRET
-  const tokenUrl = process.env.OAUTH_TOKEN_URL
-  const scopes = process.env.OAUTH_SCOPES
+// アクセストークンを取得（キャッシュがあれば再利用）
+export async function getAccessToken(): Promise<string | null> {
+  const { OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET, OAUTH_TOKEN_URL, OAUTH_SCOPES } = process.env
 
-  if (!clientId || !clientSecret || !tokenUrl) {
+  // 環境変数が未設定ならOAuth2は無効
+  if (!OAUTH_CLIENT_ID || !OAUTH_CLIENT_SECRET || !OAUTH_TOKEN_URL) {
     return null
   }
 
-  return { clientId, clientSecret, tokenUrl, scopes }
-}
-
-/**
- * Acquire OAuth2 access token using Client Credentials Flow
- * Automatically caches tokens and reuses them until they expire
- */
-export async function acquireAccessToken(): Promise<string | null> {
-  const config = getOAuth2Config()
-
-  if (!config) {
-    console.error('OAuth2 credentials not configured. Set OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET, and OAUTH_TOKEN_URL environment variables.')
-    return null
-  }
-
-  // Check cached token
-  const now = Date.now()
-  if (tokenCache && tokenCache.expiresAt > now) {
-    const remainingSeconds = Math.floor((tokenCache.expiresAt - now) / 1000)
-    console.error(`Using cached OAuth2 token (expires in ${remainingSeconds} seconds)`)
-    return tokenCache.token
+  // キャッシュが有効期限内なら再利用
+  if (cache && cache.expiresAt > Date.now()) {
+    return cache.token
   }
 
   try {
-    // Prepare token request
-    const formData = new URLSearchParams()
-    formData.append('grant_type', 'client_credentials')
-
-    if (config.scopes) {
-      formData.append('scope', config.scopes)
-    }
-
-    console.error(`Requesting OAuth2 token from ${config.tokenUrl}`)
-
-    // Make token request
-    const response = await axios({
-      method: 'POST',
-      url: config.tokenUrl,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Authorization': `Basic ${Buffer.from(`${config.clientId}:${config.clientSecret}`).toString('base64')}`
-      },
-      data: formData.toString()
+    const formData = new URLSearchParams({
+      grant_type: 'client_credentials',
+      ...(OAUTH_SCOPES && { scope: OAUTH_SCOPES })
     })
 
-    const { access_token, expires_in } = response.data
+    const { data } = await axios.post(OAUTH_TOKEN_URL, formData, {
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Authorization': `Basic ${Buffer.from(`${OAUTH_CLIENT_ID}:${OAUTH_CLIENT_SECRET}`).toString('base64')}`
+      }
+    })
 
-    if (!access_token) {
-      console.error('OAuth2 token response missing access_token')
+    if (!data.access_token) {
+      console.error('OAuth2: No access_token in response')
       return null
     }
 
-    const expiresIn = expires_in || 3600 // Default to 1 hour
-
-    // Cache token (expire 1 minute early to be safe)
-    tokenCache = {
-      token: access_token,
-      expiresAt: now + (expiresIn * 1000) - 60000
+    // トークンをキャッシュ（期限の1分前に失効扱いにして安全マージンを持たせる）
+    cache = {
+      token: data.access_token,
+      expiresAt: Date.now() + ((data.expires_in || 3600) * 1000) - 60000
     }
 
-    console.error(`Successfully acquired OAuth2 token (expires in ${expiresIn} seconds)`)
-    return access_token
+    console.error(`OAuth2: Token acquired (expires in ${data.expires_in || 3600}s)`)
+    return cache.token
 
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error)
-    console.error(`Failed to acquire OAuth2 token: ${errorMessage}`)
+    console.error(`OAuth2: Failed to acquire token - ${error instanceof Error ? error.message : String(error)}`)
     return null
   }
 }
 
-/**
- * Check if OAuth2 is configured
- */
-export function isOAuth2Configured(): boolean {
-  return getOAuth2Config() !== null
+// OAuth2が有効かどうかをチェック（必要な環境変数が揃っているか）
+export function isOAuth2Enabled(): boolean {
+  return !!(process.env.OAUTH_CLIENT_ID && process.env.OAUTH_CLIENT_SECRET && process.env.OAUTH_TOKEN_URL)
 }

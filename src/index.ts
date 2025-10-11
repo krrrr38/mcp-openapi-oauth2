@@ -15,7 +15,7 @@ import {
   stats,
 } from './__generated__/index.js'
 import { executeApiTool } from './api-executor.js'
-import { isOAuth2Configured } from './auth/oauth2-client.js'
+import { isOAuth2Enabled } from './auth/oauth2-client.js'
 
 /**
  * MCP Server instance
@@ -93,13 +93,10 @@ async function setupStreamableHttpServer() {
   })
 
   console.error('MCP Server starting...')
-  console.error('Server: mcp-openapi-oauth2 v1.0.0')
-  console.error('Transport: StreamableHTTP')
-  console.error(`OAuth2: ${isOAuth2Configured() ? 'Enabled' : 'Disabled'}`)
-  console.error(`Listening on http://localhost:${PORT}`)
-  console.error(`MCP endpoint: http://localhost:${PORT}/mcp`)
-  console.error(`Health check: http://localhost:${PORT}/health`)
-  console.error(`Tools loaded: ${stats.totalTools} (${Object.entries(stats.bySpec).map(([name, count]) => `${name}: ${count}`).join(', ')})`)
+  console.error(`  Port: ${PORT}`)
+  console.error(`  OAuth2: ${isOAuth2Enabled() ? 'Enabled' : 'Disabled'}`)
+  console.error(`  Tools: ${stats.totalTools}`)
+  console.error(`  Endpoint: http://localhost:${PORT}/mcp`)
 }
 
 /**
