@@ -16,9 +16,7 @@ interface SpecConfig {
  * Extract tool definitions from generated index.ts
  */
 function extractToolDefinitionMap(content: string): string | null {
-  const match = content.match(
-    /const toolDefinitionMap[^=]*=\s*new Map\(([\s\S]*?)\);/,
-  )
+  const match = content.match(/const toolDefinitionMap[^=]*=\s*new Map\(([\s\S]*?)\);/)
   return match ? match[1] : null
 }
 
@@ -103,7 +101,7 @@ function extractExecutionFunctions(content: string): string {
     if (executeStart !== -1) {
       // Find the end by looking for the next function or main() declaration
       // Look for the closing comment + newlines pattern that appears before next function
-      const nextFunctionMarker = '\n\n/**\n * Main function'  // Pattern before main()
+      const nextFunctionMarker = '\n\n/**\n * Main function' // Pattern before main()
       let endPos = content.indexOf(nextFunctionMarker, executeStart)
 
       if (endPos === -1) {
@@ -121,22 +119,22 @@ function extractExecutionFunctions(content: string): string {
       // Make it exported and add baseUrl parameter
       funcCode = funcCode.replace(
         /async function executeApiTool\(\s*toolName: string,\s*definition: McpToolDefinition,\s*toolArgs: JsonObject,\s*allSecuritySchemes: Record<string, any>\s*\)/,
-        'export async function executeApiTool(\n    toolName: string,\n    definition: McpToolDefinition,\n    toolArgs: JsonObject,\n    allSecuritySchemes: Record<string, any>,\n    baseUrl: string\n)'
+        'export async function executeApiTool(\n    toolName: string,\n    definition: McpToolDefinition,\n    toolArgs: JsonObject,\n    allSecuritySchemes: Record<string, any>,\n    baseUrl: string\n)',
       )
       // Replace API_BASE_URL with baseUrl parameter
       funcCode = funcCode.replace(
         /const requestUrl = API_BASE_URL \? `\$\{API_BASE_URL\}\$\{urlPath\}` : urlPath;/,
-        'const requestUrl = baseUrl ? `${baseUrl}${urlPath}` : urlPath;'
+        'const requestUrl = baseUrl ? `${baseUrl}${urlPath}` : urlPath;',
       )
       // Fix Zod v4 error type issues
       funcCode = funcCode.replace(
         /\$\{error\.errors\.map\(e => /g,
-        '${(error as any).errors.map((e: any) => '
+        '${(error as any).errors.map((e: any) => ',
       )
       // Fix JsonObject type issue
       funcCode = funcCode.replace(
         /validatedArgs = zodSchema\.parse\(argsToParse\);/,
-        'validatedArgs = zodSchema.parse(argsToParse) as JsonObject;'
+        'validatedArgs = zodSchema.parse(argsToParse) as JsonObject;',
       )
       parts.push(funcCode)
     }
@@ -184,7 +182,7 @@ function extractExecutionFunctions(content: string): string {
 /**
  * Filter tool definitions for GET methods only
  */
-function filterGetTools(toolDefsString: string): { entries: string[], count: number } {
+function filterGetTools(toolDefsString: string): { entries: string[]; count: number } {
   const entries: string[] = []
 
   // Split by closing bracket followed by comma and opening bracket
@@ -385,7 +383,10 @@ export const securitySchemes = ${JSON.stringify(allSecuritySchemes, null, 2)}
 
   // Generate main index.ts aggregator
   const imports = specInfos
-    .map((info) => `import { toolDefinitionMap as ${info.name}Tools, API_BASE_URL as ${info.name}BaseUrl } from './${info.name}/index.js'`)
+    .map(
+      (info) =>
+        `import { toolDefinitionMap as ${info.name}Tools, API_BASE_URL as ${info.name}BaseUrl } from './${info.name}/index.js'`,
+    )
     .join('\n')
 
   const toolMerge = specInfos
@@ -431,9 +432,13 @@ export async function executeApiTool(
   allSecuritySchemes: Record<string, any>
 ): Promise<CallToolResult> {
   // Determine which spec this tool belongs to by checking each spec's tools
-${specInfos.map((info) => `  if (${info.name}Tools.has(toolName)) {
+${specInfos
+  .map(
+    (info) => `  if (${info.name}Tools.has(toolName)) {
     return executeApiToolBase(toolName, definition, toolArgs, allSecuritySchemes, ${info.name}BaseUrl)
-  }`).join('\n')}
+  }`,
+  )
+  .join('\n')}
 
   // If tool not found in any spec, use empty baseUrl
   return executeApiToolBase(toolName, definition, toolArgs, allSecuritySchemes, '')
@@ -461,7 +466,9 @@ ${specInfos.map((info) => `    ${info.name}: ${info.toolCount}`).join(',\n')}
   console.log('✅ Generation complete!\n')
   console.log('📊 Summary:')
   console.log(`   Total specs processed: ${specInfos.length}`)
-  console.log(`   Total GET tools generated: ${specInfos.reduce((sum, info) => sum + info.toolCount, 0)}`)
+  console.log(
+    `   Total GET tools generated: ${specInfos.reduce((sum, info) => sum + info.toolCount, 0)}`,
+  )
   console.log('\n📁 Generated structure:')
   console.log(`   src/__generated__/`)
   for (const info of specInfos) {

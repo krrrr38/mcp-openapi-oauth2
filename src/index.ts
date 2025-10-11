@@ -9,11 +9,7 @@ import {
   type CallToolResult,
   type CallToolRequest,
 } from '@modelcontextprotocol/sdk/types.js'
-import {
-  toolDefinitionMap,
-  securitySchemes,
-  stats,
-} from './__generated__/index.js'
+import { toolDefinitionMap, securitySchemes, stats } from './__generated__/index.js'
 import { executeApiTool } from './api-executor.js'
 import { isOAuth2Enabled } from './auth/oauth2-client.js'
 
@@ -29,13 +25,11 @@ const server = new Server(
  * List all available tools
  */
 server.setRequestHandler(ListToolsRequestSchema, async () => {
-  const toolsForClient: Tool[] = Array.from(toolDefinitionMap.values()).map(
-    (def) => ({
-      name: def.name,
-      description: def.description,
-      inputSchema: def.inputSchema,
-    }),
-  )
+  const toolsForClient: Tool[] = Array.from(toolDefinitionMap.values()).map((def) => ({
+    name: def.name,
+    description: def.description,
+    inputSchema: def.inputSchema,
+  }))
   return { tools: toolsForClient }
 })
 
@@ -51,18 +45,11 @@ server.setRequestHandler(
     if (!toolDefinition) {
       console.error(`Error: Unknown tool requested: ${toolName}`)
       return {
-        content: [
-          { type: 'text', text: `Error: Unknown tool requested: ${toolName}` },
-        ],
+        content: [{ type: 'text', text: `Error: Unknown tool requested: ${toolName}` }],
       }
     }
 
-    return await executeApiTool(
-      toolName,
-      toolDefinition,
-      toolArgs ?? {},
-      securitySchemes,
-    )
+    return await executeApiTool(toolName, toolDefinition, toolArgs ?? {}, securitySchemes)
   },
 )
 

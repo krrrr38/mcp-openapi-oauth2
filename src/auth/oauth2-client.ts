@@ -27,14 +27,14 @@ export async function getAccessToken(): Promise<string | null> {
   try {
     const formData = new URLSearchParams({
       grant_type: 'client_credentials',
-      ...(OAUTH_SCOPES && { scope: OAUTH_SCOPES })
+      ...(OAUTH_SCOPES && { scope: OAUTH_SCOPES }),
     })
 
     const { data } = await axios.post(OAUTH_TOKEN_URL, formData, {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        'Authorization': `Basic ${Buffer.from(`${OAUTH_CLIENT_ID}:${OAUTH_CLIENT_SECRET}`).toString('base64')}`
-      }
+        Authorization: `Basic ${Buffer.from(`${OAUTH_CLIENT_ID}:${OAUTH_CLIENT_SECRET}`).toString('base64')}`,
+      },
     })
 
     if (!data.access_token) {
@@ -45,19 +45,24 @@ export async function getAccessToken(): Promise<string | null> {
     // トークンをキャッシュ（期限の1分前に失効扱いにして安全マージンを持たせる）
     cache = {
       token: data.access_token,
-      expiresAt: Date.now() + ((data.expires_in || 3600) * 1000) - 60000
+      expiresAt: Date.now() + (data.expires_in || 3600) * 1000 - 60000,
     }
 
     console.error(`OAuth2: Token acquired (expires in ${data.expires_in || 3600}s)`)
     return cache.token
-
   } catch (error) {
-    console.error(`OAuth2: Failed to acquire token - ${error instanceof Error ? error.message : String(error)}`)
+    console.error(
+      `OAuth2: Failed to acquire token - ${error instanceof Error ? error.message : String(error)}`,
+    )
     return null
   }
 }
 
 // OAuth2が有効かどうかをチェック（必要な環境変数が揃っているか）
 export function isOAuth2Enabled(): boolean {
-  return !!(process.env.OAUTH_CLIENT_ID && process.env.OAUTH_CLIENT_SECRET && process.env.OAUTH_TOKEN_URL)
+  return !!(
+    process.env.OAUTH_CLIENT_ID &&
+    process.env.OAUTH_CLIENT_SECRET &&
+    process.env.OAUTH_TOKEN_URL
+  )
 }
