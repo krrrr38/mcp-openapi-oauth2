@@ -13,17 +13,13 @@ import { toolDefinitionMap, securitySchemes, stats } from './__generated__/index
 import { executeApiTool } from './api-executor.js'
 import { isOAuth2Enabled } from './auth/oauth2-client.js'
 
-/**
- * MCP Server instance
- */
+// MCPサーバインスタンス
 const server = new Server(
   { name: 'mcp-openapi-oauth2', version: '1.0.0' },
   { capabilities: { tools: {} } },
 )
 
-/**
- * List all available tools
- */
+// 利用可能なツール一覧を返す
 server.setRequestHandler(ListToolsRequestSchema, async () => {
   const toolsForClient: Tool[] = Array.from(toolDefinitionMap.values()).map((def) => ({
     name: def.name,
@@ -33,9 +29,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
   return { tools: toolsForClient }
 })
 
-/**
- * Execute a tool
- */
+// ツールを実行する
 server.setRequestHandler(
   CallToolRequestSchema,
   async (request: CallToolRequest): Promise<CallToolResult> => {
@@ -53,21 +47,19 @@ server.setRequestHandler(
   },
 )
 
-/**
- * Setup Streamable HTTP server
- */
+// Streamable HTTPサーバをセットアップ
 async function setupStreamableHttpServer() {
   const transport = new StreamableHTTPTransport()
   await server.connect(transport)
 
   const app = new Hono()
 
-  // Health check endpoint
+  // ヘルスチェックエンドポイント
   app.get('/health', (c) => {
     return c.json({ status: 'ok', timestamp: new Date().toISOString() })
   })
 
-  // MCP endpoint
+  // MCPエンドポイント
   app.all('/mcp', async (c) => {
     return transport.handleRequest(c)
   })
@@ -86,19 +78,17 @@ async function setupStreamableHttpServer() {
   console.error(`  Endpoint: http://localhost:${PORT}/mcp`)
 }
 
-/**
- * Cleanup function for graceful shutdown
- */
+// グレースフルシャットダウン用のクリーンアップ関数
 async function cleanup() {
   console.error('Shutting down MCP server...')
   process.exit(0)
 }
 
-// Register signal handlers
+// シグナルハンドラを登録
 process.on('SIGINT', cleanup)
 process.on('SIGTERM', cleanup)
 
-// Start the server
+// サーバを起動
 setupStreamableHttpServer().catch((error) => {
   console.error('Fatal error in main execution:', error)
   process.exit(1)

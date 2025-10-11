@@ -12,43 +12,37 @@ interface SpecConfig {
   baseUrl: string
 }
 
-/**
- * Extract tool definitions from generated index.ts
- */
+// 生成されたindex.tsからツール定義を抽出
 function extractToolDefinitionMap(content: string): string | null {
   const match = content.match(/const toolDefinitionMap[^=]*=\s*new Map\(([\s\S]*?)\);/)
   return match ? match[1] : null
 }
 
-/**
- * Extract security schemes from generated index.ts
- */
+// 生成されたindex.tsからセキュリティスキームを抽出
 function extractSecuritySchemes(content: string): Record<string, any> {
   const match = content.match(/const securitySchemes\s*=\s*(\{[\s\S]*?\});/)
   if (!match) return {}
 
   try {
-    // biome-ignore lint/security/noGlobalEval: Required for parsing generated code
+    // biome-ignore lint/security/noGlobalEval: 生成コードのパースに必要
     return eval(`(${match[1]})`)
   } catch {
     return {}
   }
 }
 
-/**
- * Extract execute API tool function and related helpers
- */
+// API実行関数と関連ヘルパー関数を抽出
 function extractExecutionFunctions(content: string): string {
   const parts: string[] = []
 
-  // Extract TokenCacheEntry interface
+  // TokenCacheEntry interfaceを抽出
   const tokenCacheStart = content.indexOf('interface TokenCacheEntry {')
   if (tokenCacheStart !== -1) {
     const tokenCacheEnd = content.indexOf('}', tokenCacheStart) + 1
     parts.push(content.substring(tokenCacheStart, tokenCacheEnd))
   }
 
-  // Extract global declaration
+  // global宣言を抽出
   const globalDeclStart = content.indexOf('declare global {')
   if (globalDeclStart !== -1) {
     let braceCount = 0
@@ -66,7 +60,7 @@ function extractExecutionFunctions(content: string): string {
     parts.push(content.substring(globalDeclStart, endPos))
   }
 
-  // Extract acquireOAuth2Token function
+  // acquireOAuth2Token関数を抽出
   const acquireStart = content.indexOf('async function acquireOAuth2Token(')
   if (acquireStart !== -1) {
     let braceCount = 0
@@ -84,28 +78,26 @@ function extractExecutionFunctions(content: string): string {
     parts.push(content.substring(acquireStart, endPos))
   }
 
-  // Extract executeApiTool function (with JSDoc)
-  // Search for the JSDoc comment before executeApiTool
+  // executeApiTool関数（JSDoc付き）を抽出
   const executeMarker = 'Executes an API tool with the provided arguments'
   const executeJSDocStart = content.indexOf(executeMarker)
   if (executeJSDocStart !== -1) {
-    // Find the start of the JSDoc comment (go backwards to find /**)
+    // JSDocコメントの開始位置を見つける（後方に/**を探す）
     let jsdocStart = executeJSDocStart
     while (jsdocStart > 0 && content.substring(jsdocStart - 3, jsdocStart) !== '/**') {
       jsdocStart--
     }
-    jsdocStart = jsdocStart - 3 // Include the /**
+    jsdocStart = jsdocStart - 3 // /**を含める
 
-    // Find the function declaration after the marker
+    // マーカーの後の関数宣言を見つける
     const executeStart = content.indexOf('async function executeApiTool(', executeJSDocStart)
     if (executeStart !== -1) {
-      // Find the end by looking for the next function or main() declaration
-      // Look for the closing comment + newlines pattern that appears before next function
-      const nextFunctionMarker = '\n\n/**\n * Main function' // Pattern before main()
+      // 次の関数またはmain()宣言を探して終了位置を見つける
+      const nextFunctionMarker = '\n\n/**\n * Main function'
       let endPos = content.indexOf(nextFunctionMarker, executeStart)
 
       if (endPos === -1) {
-        // Try looking for formatApiError instead
+        // formatApiErrorを代わりに探す
         const formatMarker = '\n\n/**\n * Formats API errors'
         endPos = content.indexOf(formatMarker, executeStart)
       }
@@ -114,24 +106,24 @@ function extractExecutionFunctions(content: string): string {
         return parts.join('\n\n')
       }
 
-      // Extract from JSDoc to just before the next function
+      // JSDocから次の関数の直前まで抽出
       let funcCode = content.substring(jsdocStart, endPos).trim()
-      // Make it exported and add baseUrl parameter
+      // exportedにしてbaseUrlパラメータを追加
       funcCode = funcCode.replace(
         /async function executeApiTool\(\s*toolName: string,\s*definition: McpToolDefinition,\s*toolArgs: JsonObject,\s*allSecuritySchemes: Record<string, any>\s*\)/,
         'export async function executeApiTool(\n    toolName: string,\n    definition: McpToolDefinition,\n    toolArgs: JsonObject,\n    allSecuritySchemes: Record<string, any>,\n    baseUrl: string\n)',
       )
-      // Replace API_BASE_URL with baseUrl parameter
+      // API_BASE_URLをbaseUrlパラメータに置換
       funcCode = funcCode.replace(
         /const requestUrl = API_BASE_URL \? `\$\{API_BASE_URL\}\$\{urlPath\}` : urlPath;/,
         'const requestUrl = baseUrl ? `${baseUrl}${urlPath}` : urlPath;',
       )
-      // Fix Zod v4 error type issues
+      // Zod v4のエラー型の問題を修正
       funcCode = funcCode.replace(
         /\$\{error\.errors\.map\(e => /g,
         '${(error as any).errors.map((e: any) => ',
       )
-      // Fix JsonObject type issue
+      // JsonObject型の問題を修正
       funcCode = funcCode.replace(
         /validatedArgs = zodSchema\.parse\(argsToParse\);/,
         'validatedArgs = zodSchema.parse(argsToParse) as JsonObject;',
@@ -140,7 +132,7 @@ function extractExecutionFunctions(content: string): string {
     }
   }
 
-  // Extract formatApiError function
+  // formatApiError関数を抽出
   const formatStart = content.indexOf('function formatApiError(')
   if (formatStart !== -1) {
     let braceCount = 0
@@ -158,7 +150,7 @@ function extractExecutionFunctions(content: string): string {
     parts.push(content.substring(formatStart, endPos))
   }
 
-  // Extract getZodSchemaFromJsonSchema function
+  // getZodSchemaFromJsonSchema関数を抽出
   const getZodStart = content.indexOf('function getZodSchemaFromJsonSchema(')
   if (getZodStart !== -1) {
     let braceCount = 0
@@ -179,24 +171,22 @@ function extractExecutionFunctions(content: string): string {
   return parts.join('\n\n')
 }
 
-/**
- * Filter tool definitions for GET methods only
- */
+// GETメソッドのツール定義のみをフィルタリング
 function filterGetTools(toolDefsString: string): { entries: string[]; count: number } {
   const entries: string[] = []
 
-  // Split by closing bracket followed by comma and opening bracket
+  // 閉じ括弧とカンマと開き括弧で分割
   const toolEntries = toolDefsString.split(/\],\s*\[/)
 
   for (let entry of toolEntries) {
-    // Clean up the entry - remove leading/trailing brackets
+    // エントリをクリーンアップ（前後の括弧を削除）
     entry = entry.trim()
     while (entry.startsWith('[')) entry = entry.substring(1).trim()
     while (entry.endsWith(']')) entry = entry.substring(0, entry.length - 1).trim()
 
-    // Check if this is a GET method
+    // GETメソッドかチェック
     if (entry.includes('method: "get"') || entry.includes("method: 'get'")) {
-      // Ensure entry starts with the key-value pair format
+      // エントリがkey-valueペア形式で始まるようにする
       if (!entry.startsWith('[')) {
         entries.push(`  [${entry}]`)
       } else {
@@ -208,23 +198,21 @@ function filterGetTools(toolDefsString: string): { entries: string[]; count: num
   return { entries, count: entries.length }
 }
 
-/**
- * Generate tools from OpenAPI specs using openapi-mcp-generator
- */
+// openapi-mcp-generatorを使ってOpenAPI仕様からツールを生成
 async function generateTools() {
   console.log('🚀 Starting MCP tools generation from OpenAPI specs...\n')
 
-  // Load specs configuration
+  // 仕様設定を読み込み
   const configContent = await readFile('./specs/specs-config.json', 'utf-8')
   const specs: SpecConfig[] = JSON.parse(configContent)
 
   console.log(`📋 Found ${specs.length} OpenAPI spec(s) to process\n`)
 
-  // Temporary directory for generation
+  // 生成用の一時ディレクトリ
   const tmpDir = './.tmp-generation'
   const outputDir = './src/__generated__'
 
-  // Clean up directories
+  // ディレクトリをクリーンアップ
   if (existsSync(tmpDir)) {
     await rm(tmpDir, { recursive: true, force: true })
   }
@@ -238,7 +226,7 @@ async function generateTools() {
   const allSecuritySchemes: Record<string, any> = {}
   const specInfos: Array<{ name: string; toolCount: number }> = []
 
-  // Process each spec
+  // 各仕様を処理
   for (const spec of specs) {
     console.log(`📦 Processing ${spec.name}...`)
     console.log(`   Source: ${spec.spec}`)
@@ -246,7 +234,7 @@ async function generateTools() {
 
     const specTmpDir = join(tmpDir, spec.name)
 
-    // Generate using openapi-mcp-generator (use installed version)
+    // openapi-mcp-generatorを使って生成（インストール済みバージョンを使用）
     const cmd = `pnpm exec openapi-mcp-generator -i ${spec.spec} -o ${specTmpDir} -b ${spec.baseUrl} -t streamable-http --force`
 
     try {
@@ -257,18 +245,18 @@ async function generateTools() {
       continue
     }
 
-    // Read generated index.ts
+    // 生成されたindex.tsを読み込み
     const generatedIndexPath = join(specTmpDir, 'src/index.ts')
     const generatedContent = await readFile(generatedIndexPath, 'utf-8')
 
-    // Extract tool definitions
+    // ツール定義を抽出
     const toolDefsString = extractToolDefinitionMap(generatedContent)
     if (!toolDefsString) {
       console.warn(`   ⚠ Could not extract tool definitions`)
       continue
     }
 
-    // Filter for GET methods only
+    // GETメソッドのみフィルタリング
     const { entries: getToolEntries, count } = filterGetTools(toolDefsString)
 
     if (getToolEntries.length === 0) {
@@ -276,19 +264,17 @@ async function generateTools() {
       continue
     }
 
-    // Create spec-specific output directory
+    // 仕様固有の出力ディレクトリを作成
     const specOutputDir = join(outputDir, spec.name)
     await mkdir(specOutputDir, { recursive: true })
 
-    // Generate spec-specific index.ts
+    // 仕様固有のindex.tsを生成
     const specIndexContent = `// Auto-generated from OpenAPI spec: ${spec.name}
 // Source: ${spec.spec}
 // Base URL: ${spec.baseUrl}
 // Do not edit manually
 
-/**
- * Interface for MCP Tool Definition
- */
+// MCP Tool Definition用のインターフェース
 export interface McpToolDefinition {
   name: string
   description: string
@@ -300,41 +286,37 @@ export interface McpToolDefinition {
   securityRequirements: any[]
 }
 
-/**
- * Tool definitions for ${spec.name}
- */
+// ${spec.name}用のツール定義
 export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
 ${getToolEntries.join(',\n')}
 ])
 
-/**
- * Base URL for ${spec.name} API
- */
+// ${spec.name} APIのベースURL
 export const API_BASE_URL = '${spec.baseUrl}'
 `
 
     await writeFile(join(specOutputDir, 'index.ts'), specIndexContent, 'utf-8')
     console.log(`   ✓ Created ${spec.name}/index.ts with ${count} GET tool(s)`)
 
-    // Extract and merge security schemes
+    // セキュリティスキームを抽出してマージ
     const schemes = extractSecuritySchemes(generatedContent)
     Object.assign(allSecuritySchemes, schemes)
 
     specInfos.push({ name: spec.name, toolCount: count })
   }
 
-  // Create common directory
+  // commonディレクトリを作成
   const commonDir = join(outputDir, 'common')
   await mkdir(commonDir, { recursive: true })
 
-  // Read the generated index.ts to extract execution functions
-  // We'll use the first spec's generated code as the source
+  // 生成されたindex.tsを読み込んで実行関数を抽出
+  // 最初の仕様の生成コードをソースとして使用
   const firstSpecDir = join(tmpDir, specs[0].name, 'src/index.ts')
   const sampleContent = await readFile(firstSpecDir, 'utf-8')
 
   const executionFunctions = extractExecutionFunctions(sampleContent)
 
-  // Generate common/executor.ts with execution logic
+  // 実行ロジック付きのcommon/executor.tsを生成
   const executorContent = `// Auto-generated execution logic from openapi-mcp-generator
 // Do not edit manually
 
@@ -343,14 +325,10 @@ import { jsonSchemaToZod } from 'json-schema-to-zod'
 import axios, { type AxiosRequestConfig, type AxiosError } from 'axios'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 
-/**
- * Type definition for JSON objects
- */
+// JSONオブジェクトの型定義
 type JsonObject = Record<string, any>
 
-/**
- * Interface for MCP Tool Definition
- */
+// MCP Tool Definitionのインターフェース
 export interface McpToolDefinition {
   name: string
   description: string
@@ -368,20 +346,18 @@ ${executionFunctions}
   await writeFile(join(commonDir, 'executor.ts'), executorContent, 'utf-8')
   console.log(`\n✓ Created common/executor.ts with execution logic`)
 
-  // Generate common/security.ts with security schemes
+  // セキュリティスキーム付きのcommon/security.tsを生成
   const securityContent = `// Auto-generated security schemes from OpenAPI specs
 // Do not edit manually
 
-/**
- * Security schemes from all OpenAPI specs
- */
+// 全OpenAPI仕様からのセキュリティスキーム
 export const securitySchemes = ${JSON.stringify(allSecuritySchemes, null, 2)}
 `
 
   await writeFile(join(commonDir, 'security.ts'), securityContent, 'utf-8')
   console.log(`✓ Created common/security.ts with security schemes`)
 
-  // Generate main index.ts aggregator
+  // メインのindex.tsアグリゲータを生成
   const imports = specInfos
     .map(
       (info) =>
@@ -403,35 +379,27 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 
 export type { McpToolDefinition }
 
-/**
- * Combined tool definition map from all specs
- */
+// 全仕様から結合されたツール定義マップ
 export const toolDefinitionMap: Map<string, McpToolDefinition> = new Map([
 ${toolMerge}
 ])
 
-/**
- * Base URLs by spec name
- */
+// 仕様名ごとのベースURL
 export const baseUrls = {
 ${specInfos.map((info) => `  ${info.name}: ${info.name}BaseUrl`).join(',\n')}
 }
 
-/**
- * Security schemes from all specs
- */
+// 全仕様からのセキュリティスキーム
 export { securitySchemes }
 
-/**
- * Execute an API tool with automatic baseUrl resolution
- */
+// 自動baseUrl解決付きでAPIツールを実行
 export async function executeApiTool(
   toolName: string,
   definition: McpToolDefinition,
   toolArgs: Record<string, unknown>,
   allSecuritySchemes: Record<string, any>
 ): Promise<CallToolResult> {
-  // Determine which spec this tool belongs to by checking each spec's tools
+  // 各仕様のツールをチェックしてこのツールがどの仕様に属するか判定
 ${specInfos
   .map(
     (info) => `  if (${info.name}Tools.has(toolName)) {
@@ -440,13 +408,11 @@ ${specInfos
   )
   .join('\n')}
 
-  // If tool not found in any spec, use empty baseUrl
+  // どの仕様にも見つからない場合は空のbaseUrlを使用
   return executeApiToolBase(toolName, definition, toolArgs, allSecuritySchemes, '')
 }
 
-/**
- * Tool statistics
- */
+// ツール統計
 export const stats = {
   totalTools: toolDefinitionMap.size,
   bySpec: {
@@ -458,10 +424,10 @@ ${specInfos.map((info) => `    ${info.name}: ${info.toolCount}`).join(',\n')}
   await writeFile(join(outputDir, 'index.ts'), indexContent, 'utf-8')
   console.log(`✓ Created index.ts aggregator\n`)
 
-  // Clean up tmp directory
+  // 一時ディレクトリをクリーンアップ
   await rm(tmpDir, { recursive: true, force: true })
 
-  // Print summary
+  // サマリを出力
   console.log('━'.repeat(60))
   console.log('✅ Generation complete!\n')
   console.log('📊 Summary:')
