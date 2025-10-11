@@ -14,11 +14,13 @@ pnpm run dev       # サーバー起動 (http://localhost:3030)
 
 ### Docker
 
+Dockerイメージはビルド時に `specs/` ディレクトリのOpenAPI仕様をコピーしてツールを生成します。
+
 **1. OpenAPI仕様の準備:**
 
 `specs/` ディレクトリに以下を配置：
-- OpenAPI YAML/JSON ファイル（例: `my-api.yaml`）
-- `specs-config.json`（設定ファイル）
+- `specs-config.json` - ツール生成設定
+- OpenAPI YAML/JSON ファイル
 
 `specs/specs-config.json` の例:
 ```json
@@ -36,6 +38,8 @@ pnpm run dev       # サーバー起動 (http://localhost:3030)
 ```bash
 docker build -t mcp-openapi-oauth2 .
 ```
+
+異なるOpenAPI仕様を使う場合は、`specs/` を編集して再ビルドしてください。
 
 **3. 起動:**
 
