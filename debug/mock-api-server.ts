@@ -9,7 +9,7 @@ import SwaggerParser from '@apidevtools/swagger-parser'
 import * as OpenAPISampler from 'openapi-sampler'
 import type { OpenAPIV3 } from 'openapi-types'
 
-const SPEC_PATH = process.env.OPENAPI_SPEC || './petstore.yaml'
+const SPEC_PATH = process.env.OPENAPI_SPEC || './specs/petstore.yaml'
 const PORT = Number(process.env.MOCK_API_PORT) || 8080
 
 async function main() {
@@ -41,7 +41,9 @@ async function main() {
           const responses = operation.responses
           const successResponse =
             (responses?.['200'] as OpenAPIV3.ResponseObject) ||
-            (Object.entries(responses || {}).find(([code]) => code.startsWith('2'))?.[1] as OpenAPIV3.ResponseObject)
+            (Object.entries(responses || {}).find(([code]) =>
+              code.startsWith('2'),
+            )?.[1] as OpenAPIV3.ResponseObject)
 
           if (!successResponse) {
             return c.json({ message: 'No response schema defined' })

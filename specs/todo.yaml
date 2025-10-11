@@ -1,0 +1,62 @@
+openapi: 3.0.0
+info:
+  title: To-do List API
+  description: A simple API for managing a list of tasks.
+  version: 1.0.0
+servers:
+  - url: https://api.example.com/todo
+paths:
+  /items:
+    get:
+      summary: Retrieve a list of to-do items
+      description: Returns a list of all to-do items in the system.
+      responses:
+        '200':
+          description: A list of items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+    post:
+      summary: Create a new to-do item
+      description: Adds a new to-do item to the list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewItem'
+      responses:
+        '201':
+          description: Item created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          description: Invalid input.
+components:
+  schemas:
+    Item:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the item.
+        task:
+          type: string
+          description: The task to be completed.
+      required:
+        - id
+        - task
+    NewItem:
+      type: object
+      properties:
+        task:
+          type: string
+          description: The task to be completed.
+      required:
+        - task

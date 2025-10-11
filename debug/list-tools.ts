@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * Debug tool to list resources from MCP server using StreamableHTTP transport
+ * Debug tool to list tools from MCP server using StreamableHTTP transport
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -27,18 +27,20 @@ async function main() {
 
     console.log('✅ Connected to MCP server\n')
 
-    // List resources
-    console.log('Listing resources...')
-    const response = await client.listResources()
+    // List tools
+    console.log('Listing tools...')
+    const response = await client.listTools()
 
-    console.log(`\nFound ${response.resources.length} resource(s):\n`)
+    console.log(`\nFound ${response.tools.length} tool(s):\n`)
 
-    for (const resource of response.resources) {
+    for (const tool of response.tools) {
       console.log('─────────────────────────────────────')
-      console.log(`URI:         ${resource.uri}`)
-      console.log(`Name:        ${resource.name}`)
-      console.log(`Description: ${resource.description || '(none)'}`)
-      console.log(`MIME Type:   ${resource.mimeType || '(none)'}`)
+      console.log(`Name:        ${tool.name}`)
+      console.log(`Description: ${tool.description || '(none)'}`)
+      if (tool.inputSchema) {
+        console.log(`Input Schema:`)
+        console.log(JSON.stringify(tool.inputSchema, null, 2))
+      }
     }
 
     console.log('─────────────────────────────────────\n')

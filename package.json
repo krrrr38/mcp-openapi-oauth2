@@ -7,9 +7,11 @@
     "dev": "tsx src/index.ts",
     "build": "pnpm run generate && tsc",
     "start": "node dist/index.js",
-    "generate": "tsx src/generator/generate-resources.ts",
-    "debug:list-resources": "tsx tools/list-resources.ts",
-    "debug:mock-api": "tsx tools/mock-api-server.ts",
+    "generate": "tsx src/generator/generate-from-openapi.ts",
+    "debug:list-tools": "tsx debug/list-tools.ts",
+    "debug:call-tool": "tsx debug/call-tool.ts",
+    "debug:mock-api": "tsx debug/mock-api-server.ts",
+    "debug:inspector": "npx @modelcontextprotocol/inspector --default-url http://localhost:3030/mcp --default-transport streamable-http",
     "lint": "biome lint .",
     "format": "biome format --write .",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -23,6 +25,7 @@
     "@biomejs/biome": "2.2.5",
     "@faker-js/faker": "10.0.0",
     "@types/node": "24.7.0",
+    "openapi-mcp-generator": "3.2.0",
     "openapi-sampler": "1.6.1",
     "openapi-types": "12.1.3",
     "tsx": "4.20.6",
@@ -32,6 +35,9 @@
     "@hono/mcp": "0.1.4",
     "@hono/node-server": "1.19.5",
     "@modelcontextprotocol/sdk": "1.19.1",
-    "hono": "4.9.10"
+    "axios": "1.12.2",
+    "hono": "4.9.10",
+    "json-schema-to-zod": "2.6.1",
+    "zod": "4.1.12"
   }
 }

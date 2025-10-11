@@ -1,0 +1,12 @@
+[
+  {
+    "name": "petstore",
+    "spec": "./specs/petstore.yaml",
+    "baseUrl": "http://localhost:8080"
+  },
+  {
+    "name": "todo",
+    "spec": "./specs/todo.yaml",
+    "baseUrl": "http://localhost:8080"
+  }
+]

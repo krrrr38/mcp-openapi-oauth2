@@ -4,4 +4,7 @@ dist
 .DS_Store
 
 # Generated files
-src/resources/index.ts
+src/__generated__
+.tmp-generation
+.claude/
+.claude.json
