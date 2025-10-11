@@ -4,18 +4,69 @@ OpenAPI spec から MCP ツールを自動生成するサーバー。
 
 ## セットアップ
 
+### ローカル開発
+
 ```bash
 pnpm install
 pnpm run generate  # OpenAPI からツール生成
 pnpm run dev       # サーバー起動 (http://localhost:3030)
 ```
 
+### Docker
+
+**1. OpenAPI仕様の準備:**
+
+`specs/` ディレクトリに以下を配置：
+- OpenAPI YAML/JSON ファイル（例: `my-api.yaml`）
+- `specs-config.json`（設定ファイル）
+
+`specs/specs-config.json` の例:
+```json
+[
+  {
+    "name": "myapi",
+    "spec": "./specs/my-api.yaml",
+    "baseUrl": "https://api.example.com"
+  }
+]
+```
+
+**2. ビルド:**
+
+```bash
+docker build -t mcp-openapi-oauth2 .
+```
+
+**3. 起動:**
+
+```bash
+# 基本起動
+docker run -d -p 3030:3030 \
+  -e API_BASE_URL=https://api.example.com \
+  mcp-openapi-oauth2
+
+# OAuth2認証付き
+docker run -d -p 3030:3030 \
+  -e API_BASE_URL=https://api.example.com \
+  -e OAUTH_CLIENT_ID=your-client-id \
+  -e OAUTH_CLIENT_SECRET=your-client-secret \
+  -e OAUTH_TOKEN_URL=https://auth.example.com/oauth/token \
+  -e OAUTH_SCOPES="read write" \
+  mcp-openapi-oauth2
+```
+
+**4. ヘルスチェック:**
+
+```bash
+curl http://localhost:3030/health
+```
+
 ## コマンド
 
 ### 開発
 
-- `pnpm run generate` - OpenAPI から8つのツールを生成
-  - `specs.config.json` からtoolsを生成
+- `pnpm run generate` - OpenAPI からツールを生成
+  - `specs/specs-config.json` から設定を読み込み
 - `pnpm run dev` - 開発サーバー起動 (port 3030)
 - `pnpm run build` - ビルド
 - `pnpm run lint` - リント
@@ -51,10 +102,18 @@ API_BASE_URL=https://api.example.com pnpm run dev
 ## アーキテクチャ
 
 ```
+specs/                     # OpenAPI仕様ファイル（Dockerボリュームマウント対象）
+├── specs-config.json      # ツール生成設定
+├── petstore.yaml          # サンプル: Petstore API
+└── todo.yaml              # サンプル: Todo API
+
 src/
 ├── index.ts               # サーバー (Hono + StreamableHTTP)
+├── api-executor.ts        # OAuth2トークン注入ラッパー
+├── auth/
+│   └── oauth2-client.ts   # OAuth2 Client Credentials Flow
 ├── generator/             # OpenAPI → ツール生成
-│   └── generate-from-openapi.ts  # ツール生成スクリプト
+│   └── generate-from-openapi.ts
 └── __generated__/         # 自動生成されたファイル
     ├── petstore/          # Petstore API tools
     ├── todo/              # Todo API tools

@@ -217,7 +217,7 @@ async function generateTools() {
   console.log('🚀 Starting MCP tools generation from OpenAPI specs...\n')
 
   // Load specs configuration
-  const configContent = await readFile('./specs-config.json', 'utf-8')
+  const configContent = await readFile('./specs/specs-config.json', 'utf-8')
   const specs: SpecConfig[] = JSON.parse(configContent)
 
   console.log(`📋 Found ${specs.length} OpenAPI spec(s) to process\n`)
