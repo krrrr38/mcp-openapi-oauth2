@@ -12,9 +12,10 @@ import {
 import {
   toolDefinitionMap,
   securitySchemes,
-  executeApiTool,
   stats,
 } from './__generated__/index.js'
+import { executeApiTool } from './api-executor.js'
+import { isOAuth2Configured } from './auth/oauth2-client.js'
 
 /**
  * MCP Server instance
@@ -94,7 +95,7 @@ async function setupStreamableHttpServer() {
   console.error('MCP Server starting...')
   console.error('Server: mcp-openapi-oauth2 v1.0.0')
   console.error('Transport: StreamableHTTP')
-  console.error(`OAuth2: ${process.env.OAUTH2_CLIENT_ID && process.env.OAUTH2_CLIENT_SECRET ? 'Enabled' : 'Disabled'}`)
+  console.error(`OAuth2: ${isOAuth2Configured() ? 'Enabled' : 'Disabled'}`)
   console.error(`Listening on http://localhost:${PORT}`)
   console.error(`MCP endpoint: http://localhost:${PORT}/mcp`)
   console.error(`Health check: http://localhost:${PORT}/health`)
