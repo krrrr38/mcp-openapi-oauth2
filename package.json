@@ -34,7 +34,7 @@
   "dependencies": {
     "@hono/mcp": "0.1.4",
     "@hono/node-server": "1.19.5",
-    "@modelcontextprotocol/sdk": "1.19.1",
+    "@modelcontextprotocol/sdk": "1.26.0",
     "axios": "1.12.2",
     "hono": "4.9.10",
     "json-schema-to-zod": "2.6.1",
